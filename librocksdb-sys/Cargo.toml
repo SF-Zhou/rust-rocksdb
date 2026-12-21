@@ -1,6 +1,6 @@
 [package]
 name = "sfzhou-librocksdb-sys"
-version = "0.17.3+9.9.3.patch"
+version = "0.17.4+9.9.3.patch"
 edition = "2021"
 rust-version = "1.71.1"
 authors = [
@@ -14,6 +14,12 @@ repository = "https://github.com/rust-rocksdb/rust-rocksdb"
 keywords = ["bindings", "ffi", "rocksdb"]
 categories = ["api-bindings", "database", "external-ffi-bindings"]
 links = "rocksdb"
+exclude = [
+    "rocksdb/docs",
+    "rocksdb/java",
+    "snappy/testdata",
+    "snappy/third_party",
+]
 
 [features]
 default = ["static", "bindgen/runtime"]

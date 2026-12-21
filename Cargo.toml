@@ -38,7 +38,7 @@ lto = ["sfzhou-librocksdb-sys/lto"]
 
 [dependencies]
 libc = "0.2"
-sfzhou-librocksdb-sys = { path = "librocksdb-sys", version = "0.17.3", default-features = false, features = [
+sfzhou-librocksdb-sys = { path = "librocksdb-sys", version = "0.17.4", default-features = false, features = [
     "static",
 ] }
 serde = { version = "1", features = ["derive"], optional = true }
