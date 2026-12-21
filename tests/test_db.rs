@@ -338,6 +338,61 @@ fn set_option_test() {
 }
 
 #[test]
+fn set_db_options_test() {
+    let path = DBPath::new("_rust_rocksdb_set_db_optionstest");
+    {
+        let mut opts = Options::default();
+        opts.create_if_missing(true);
+        let db = DB::open(&opts, &path).unwrap();
+
+        // Set database-level options to valid values and read them back
+        assert!(db.set_db_options(&[("max_background_jobs", "4")]).is_ok());
+        assert_eq!(
+            db.get_db_options(&["max_background_jobs"]).unwrap(),
+            vec!["4"]
+        );
+        assert!(db.set_db_options(&[("max_background_jobs", "16")]).is_ok());
+        assert_eq!(
+            db.get_db_options(&["max_background_jobs"]).unwrap(),
+            vec!["16"]
+        );
+
+        // Invalid names/values should result in an error
+        assert!(db
+            .set_db_options(&[("max_background_jobs", "INVALID_VALUE")])
+            .is_err());
+        assert!(db
+            .set_db_options(&[("INVALID_NAME", "INVALID_VALUE")])
+            .is_err());
+        assert!(db.get_db_options(&["INVALID_NAME"]).is_err());
+
+        // Option names/values must not contain NULLs
+        assert!(db
+            .set_db_options(&[("max_background_jobs", "4\0")])
+            .is_err());
+        assert!(db
+            .set_db_options(&[("max_background_jobs\0", "4")])
+            .is_err());
+        assert!(db.get_db_options(&["max_background_jobs\0"]).is_err());
+
+        // Empty get returns an empty vec
+        assert_eq!(db.get_db_options(&[]).unwrap(), Vec::<String>::new());
+
+        // Multiple database options can be set and read back in a single API call
+        let multiple_options = [
+            ("max_background_jobs", "8"),
+            ("stats_dump_period_sec", "10"),
+        ];
+        db.set_db_options(&multiple_options).unwrap();
+        assert_eq!(
+            db.get_db_options(&["max_background_jobs", "stats_dump_period_sec"])
+                .unwrap(),
+            vec!["8", "10"]
+        );
+    }
+}
+
+#[test]
 fn set_option_cf_test() {
     let path = DBPath::new("_rust_rocksdb_set_options_cftest");
     {

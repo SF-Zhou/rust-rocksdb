@@ -2024,6 +2024,59 @@ impl<T: ThreadMode, D: DBInner> DBCommon<T, D> {
         Ok(())
     }
 
+    /// Sets database-level options at runtime.
+    ///
+    /// Only options that RocksDB supports changing through `DB::SetDBOptions`
+    /// can be updated.
+    pub fn set_db_options(&self, opts: &[(&str, &str)]) -> Result<(), Error> {
+        let copts = convert_options(opts)?;
+        let cnames: Vec<*const c_char> = copts.iter().map(|opt| opt.0.as_ptr()).collect();
+        let cvalues: Vec<*const c_char> = copts.iter().map(|opt| opt.1.as_ptr()).collect();
+        let count = opts.len() as i32;
+        unsafe {
+            ffi_try!(ffi::rocksdb_set_db_options(
+                self.inner.inner(),
+                count,
+                cnames.as_ptr(),
+                cvalues.as_ptr(),
+            ));
+        }
+        Ok(())
+    }
+
+    /// Retrieves database-level options by name.
+    ///
+    /// Values are returned in the same order as `keys`.
+    pub fn get_db_options(&self, keys: &[&str]) -> Result<Vec<String>, Error> {
+        let ckeys: Vec<CString> = keys
+            .iter()
+            .map(|name| {
+                CString::new(name.as_bytes())
+                    .map_err(|e| Error::new(format!("Invalid option name `{e}`")))
+            })
+            .collect::<Result<_, _>>()?;
+        let cnames: Vec<*const c_char> = ckeys.iter().map(|k| k.as_ptr()).collect();
+        let mut raw_values: Vec<*mut c_char> = vec![ptr::null_mut(); keys.len()];
+        let count = keys.len() as i32;
+        unsafe {
+            ffi_try!(ffi::rocksdb_get_db_options(
+                self.inner.inner(),
+                count,
+                cnames.as_ptr(),
+                raw_values.as_mut_ptr(),
+            ));
+        }
+        let values = raw_values
+            .into_iter()
+            .map(|ptr| unsafe {
+                let s = CStr::from_ptr(ptr).to_string_lossy().into_owned();
+                ffi::rocksdb_free(ptr as *mut c_void);
+                s
+            })
+            .collect();
+        Ok(values)
+    }
+
     pub fn set_options_cf(
         &self,
         cf: &impl AsColumnFamilyRef,
